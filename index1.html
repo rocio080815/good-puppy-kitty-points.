@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Good Puppy & Good Kitty Points</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#463c50;--muted:#887f91;--pink:#f7dce8;--pink2:#fff0f5;--blue:#dceafa;--blue2:#f0f6ff;--paper:#fffdfd;--line:#eee5ec}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#fff5f8,#f4f7ff);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);padding:22px}
+main{max-width:900px;margin:auto}.hero{text-align:center;padding:18px 10px 24px}.hero h1{font-size:clamp(27px,5vw,42px);margin:4px 0 8px}.hero p{color:var(--muted);margin:0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:24px;padding:22px;background:#fff;box-shadow:0 10px 30px #62516a10;text-align:center}
+.puppy{background:linear-gradient(160deg,#fff,var(--blue2))}.kitty{background:linear-gradient(160deg,#fff,var(--pink2))}
+.emoji{font-size:42px}.name{font-size:20px;font-weight:800;margin:4px 0}.score{font-size:clamp(42px,8vw,60px);font-weight:850;letter-spacing:-2px;margin:6px 0 18px;font-variant-numeric:tabular-nums}
+.buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.buttons button,.shop button{border:0;border-radius:12px;padding:12px 4px;font-size:15px;font-weight:750;cursor:pointer;color:var(--ink);background:#e8eefb}.kitty .buttons button{background:#f9e4ed}.buttons button.minus{background:#f1edf2;color:#746879}.buttons button:disabled,.shop button:disabled{opacity:.5;cursor:wait}
+.reason{width:100%;margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;outline-color:#c8b5d5}
+.panel{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 10px 30px #62516a0b}
+.panel h2{font-size:19px;margin:0 0 12px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;color:var(--ink);font-weight:650;cursor:pointer}
+#status{font-size:13px;color:var(--muted);text-align:center;margin-top:16px}.entry{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f2edf1;font-size:14px}.entry:last-child{border:0}.positive{color:#258252;font-weight:800}.negative{color:#b45b70;font-weight:800}.shop-intro{color:var(--muted);margin:0 0 16px}.shop-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.shop select{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font:inherit}.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.reward{border:1px solid var(--line);border-radius:17px;padding:15px;background:linear-gradient(145deg,#fff,#fff5fa);display:flex;flex-direction:column;gap:8px}.reward strong{font-size:15px}.price{color:#8a6380;font-weight:800}.reward button{margin-top:auto;background:#f4dce9;padding:10px}.balance{font-size:14px;color:var(--muted)}.soon{text-align:center;color:var(--muted);padding:14px}
+@media(max-width:600px){body{padding:14px}.cards,.shop-grid{grid-template-columns:1fr}.card{padding:18px}.hero{padding-top:8px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div class="emoji">🐶 💗 🐱</div><h1>Good Puppy & Good Kitty</h1><p>Nuestro pequeño marcador compartido</p></header>
+<section class="cards">
+ <article class="card puppy"><div class="emoji">🐶</div><div class="name">Good Puppy Points</div><div class="score" id="puppy-score">0</div>
+  <div class="buttons" data-person="puppy"><button data-delta="1">+1</button><button data-delta="10">+10</button><button data-delta="50">+50</button><button data-delta="100">+100</button><button class="minus" data-delta="-1">−1</button><button class="minus" data-delta="-10">−10</button><button class="minus" data-delta="-50">−50</button><button class="minus" data-delta="-100">−100</button></div>
+ </article>
+ <article class="card kitty"><div class="emoji">🐱</div><div class="name">Good Kitty Points</div><div class="score" id="kitty-score">0</div>
+  <div class="buttons" data-person="kitty"><button data-delta="1">+1</button><button data-delta="10">+10</button><button data-delta="50">+50</button><button data-delta="100">+100</button><button class="minus" data-delta="-1">−1</button><button class="minus" data-delta="-10">−10</button><button class="minus" data-delta="-50">−50</button><button class="minus" data-delta="-100">−100</button></div>
+ </article>
+</section>
+<input class="reason" id="reason" maxlength="100" placeholder="Motivo (opcional): ¿por qué sumamos o restamos puntos?">
+<section class="panel shop">
+ <h2>🐾 RECOMPENSAS – PAW SHOP</h2><p class="shop-intro">Canjea tus puntos por una recompensa. Cada uno gasta de su propio saldo.</p>
+ <div class="shop-controls"><label for="buyer"><strong>¿Quién quiere canjear?</strong></label><select id="buyer"><option value="puppy">🐶 Good Puppy</option><option value="kitty">🐱 Good Kitty</option></select></div>
+ <div class="balance" id="shop-balance">Saldo disponible: 0 puntos</div>
+ <div class="shop-grid" id="shop-grid"></div><div class="soon">✨ Próximamente más...</div>
+</section>
+<section class="panel"><h2>Historial de puntos ✨</h2><div class="toolbar"><button id="undo">↶ Deshacer último</button><button id="clear">Limpiar historial</button></div><div id="history"><div class="empty">Cargando puntos…</div></div></section>
+<div id="status">Conectando…</div>
+</main>
+<script>
+const SUPABASE_URL = "https://vmqvlvjruyxxppzlyvmy.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZtcXZsdmpydXl4eHBwemx5dm15Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDQ4NDQsImV4cCI6MjExMTI4MDg0NH0.V8ch6grubDcteat2lzzDB2ElwnLnzbzCeEkbkFdm9vw";
+const ROW_ID = "b13b7db2-9c2c-4e8e-9df2-2f4b69a84e31";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let board={puppy_points:0,kitty_points:0,history:[]},busy=false;
+const $=id=>document.getElementById(id);
+const rewards=[
+["📸","Foto como tú quieras",350],["🎥","Vídeo como tú quieras",500],["🍫","Regalar un chocolate o chuche",75],["🥰","10 minutos de mimitos",75],
+["💗","30 minutos de mimitos",150],["🎮","Elegir quién juega y quién se sienta encima",125],["🧸","Una tarde de mimos",275],["💌","Una carta bonita",200],
+["🎬","Elegir película",50],["🎮","Elegir juego",50],["🌹","Cita sorpresa organizada por el otro",400],["🍕","Elegir qué comer",50],
+["🍽️","El otro tiene que elegir qué comer",40],["🕹️","Noche de videojuegos",175],["💞","Cita preparada entre los dos",300],["🎁","Regalito sorpresa",350]
+];
+function render(){
+ $('puppy-score').textContent=Number(board.puppy_points||0).toLocaleString('es-ES');
+ $('kitty-score').textContent=Number(board.kitty_points||0).toLocaleString('es-ES');
+ const history=Array.isArray(board.history)?board.history:[];
+ $('history').innerHTML=history.length?'':'<div class="empty">Todavía no hay movimientos. ¡A conseguir puntos! 💕</div>';
+ history.slice().reverse().forEach(item=>{
+  const row=document.createElement('div');row.className='entry';const left=document.createElement('span');
+  left.textContent=(item.person==='puppy'?'🐶 Puppy':'🐱 Kitty')+(item.reason?' · '+item.reason:'');
+  const right=document.createElement('span');right.className=item.delta>=0?'positive':'negative';right.textContent=(item.delta>0?'+':'')+item.delta;
+  row.append(left,right);$('history').append(row);
+ });
+ $('undo').disabled=busy||!history.length;renderShop();
+}
+function renderShop(){
+ const person=$('buyer').value,field=person+'_points',balance=Number(board[field]||0);
+ $('shop-balance').textContent='Saldo de '+(person==='puppy'?'🐶 Good Puppy':'🐱 Good Kitty')+': '+balance.toLocaleString('es-ES')+' puntos';
+ $('shop-grid').innerHTML='';
+ rewards.forEach(([emoji,name,cost])=>{
+  const card=document.createElement('article');card.className='reward';
+  const title=document.createElement('strong');title.textContent=emoji+' '+name;
+  const price=document.createElement('div');price.className='price';price.textContent=cost+' puntos';
+  const button=document.createElement('button');button.textContent='Canjear';button.disabled=busy||balance<cost;
+  button.addEventListener('click',()=>redeem(person,name,cost));
+  card.append(title,price,button);$('shop-grid').append(card);
+ });
+}
+function setStatus(s){$('status').textContent=s}
+async function load(){
+ const {data,error}=await db.from('shared_points_board').select('*').eq('id',ROW_ID).single();
+ if(error){setStatus('No se pudo cargar: '+error.message);return}
+ board=data;render();setStatus('Conectado · Los cambios se comparten automáticamente 💗');
+}
+async function change(person,delta){
+ if(busy)return;busy=true;render();setStatus('Guardando…');
+ try{
+  const {data:current,error:readError}=await db.from('shared_points_board').select('*').eq('id',ROW_ID).single();if(readError)throw readError;
+  const history=Array.isArray(current.history)?current.history:[],before={puppy_points:current.puppy_points,kitty_points:current.kitty_points},field=person+'_points';
+  const updated={...before,[field]:Number(current[field]||0)+delta};
+  const item={person,delta,reason:$('reason').value.trim(),at:new Date().toISOString(),before};
+  const {data,error}=await db.from('shared_points_board').update({...updated,history:[...history,item],updated_at:new Date().toISOString()}).eq('id',ROW_ID).select('*').single();if(error)throw error;
+  board=data;$('reason').value='';render();setStatus('¡Puntos guardados y compartidos! 💞');
+ }catch(e){setStatus('Error al guardar: '+e.message)}finally{busy=false;render()}
+}
+async function redeem(person,name,cost){
+ if(busy)return;
+ if(!confirm('¿Canjear "'+name+'" por '+cost+' puntos de '+(person==='puppy'?'Good Puppy':'Good Kitty')+'?'))return;
+ busy=true;render();setStatus('Canjeando recompensa…');
+ try{
+  const {data,error}=await db.rpc('redeem_paw_reward',{p_person:person,p_cost:cost,p_reward:name});
+  if(error)throw error;
+  if(data===false){setStatus('No tienes puntos suficientes para esta recompensa.');return}
+  await load();setStatus('¡Recompensa canjeada! 💗');
+ }catch(e){setStatus('No se pudo canjear: '+e.message)}
+ finally{busy=false;render()}
+}
+document.querySelectorAll('.buttons button').forEach(btn=>btn.addEventListener('click',()=>change(btn.closest('.buttons').dataset.person,Number(btn.dataset.delta))));
+$('buyer').addEventListener('change',renderShop);
+$('undo').addEventListener('click',async()=>{
+ if(busy)return;const {data:current,error}=await db.from('shared_points_board').select('*').eq('id',ROW_ID).single();
+ if(error){setStatus('Error: '+error.message);return}const h=Array.isArray(current.history)?current.history:[];if(!h.length)return;
+ const last=h[h.length-1];const {data,error:upErr}=await db.from('shared_points_board').update({...last.before,history:h.slice(0,-1),updated_at:new Date().toISOString()}).eq('id',ROW_ID).select('*').single();
+ if(upErr){setStatus('No se pudo deshacer: '+upErr.message);return}board=data;render();setStatus('Último movimiento deshecho');
+});
+$('clear').addEventListener('click',async()=>{
+ if(!confirm('¿Borrar todo el historial? Los puntos actuales se mantienen.'))return;
+ const {data,error}=await db.from('shared_points_board').update({history:[],updated_at:new Date().toISOString()}).eq('id',ROW_ID).select('*').single();
+ if(error){setStatus('No se pudo limpiar: '+error.message);return}board=data;render();setStatus('Historial limpiado');
+});
+db.channel('shared-board').on('postgres_changes',{event:'*',schema:'public',table:'shared_points_board',filter:'id=eq.'+ROW_ID},payload=>{if(payload.new){board=payload.new;render();setStatus('Sincronizado en los dos móviles 💗')}}).subscribe();
+load();
+</script>
+</body></html>
