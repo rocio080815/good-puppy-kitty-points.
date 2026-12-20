@@ -1,11 +1,204 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PAW SHOP 🐾</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
-*{box-sizing:border-box}body{margin:0;padding:16px;font-family:system-ui,sans-serif;color:#463c50;background:linear-gradient(135deg,#fff5f8,#f4f0ff)}main{max-width:900px;margin:auto}.hero{text-align:center;padding:12px 8px 22px}.hero .emoji{font-size:45px}h1{margin:5px 0;font-size:clamp(28px,6vw,40px)}.muted{color:#887f91}.panel{background:#fff;border:1px solid #eee5ec;border-radius:22px;padding:18px;margin-bottom:16px}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}select{padding:11px;border:1px solid #eee5ec;border-radius:12px;background:white;color:#463c50;font:inherit}.balance{margin-top:12px;font-weight:750;color:#8a6380}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.reward{border:1px solid #eee5ec;border-radius:17px;padding:16px;background:linear-gradient(145deg,#fff,#fff5fa);display:flex;flex-direction:column;gap:9px}.price{color:#8a6380;font-weight:800}button{margin-top:auto;border:0;border-radius:12px;background:#f4dce9;padding:11px;color:#463c50;font-weight:800;cursor:pointer}button:disabled{opacity:.45}#status,.soon{text-align:center;color:#887f91;font-size:13px;margin:16px}a.back{display:inline-block;text-decoration:none;color:#775d76;background:#fff;padding:10px 15px;border-radius:12px;font-weight:700}@media(max-width:600px){.grid{grid-template-columns:1fr}}
-</style></head><body><main><header class="hero"><div class="emoji">🐾 💗 🐾</div><h1>PAW SHOP</h1><p class="muted">Pequeñas recompensas para nuestro pequeño universo</p><a class="back" href="points.html">← Volver a los puntos</a></header><section class="panel"><div class="controls"><label for="buyer"><strong>¿Quién quiere canjear?</strong></label><select id="buyer"><option value="puppy">🐶 Good Puppy</option><option value="kitty">🐱 Good Kitty</option></select></div><div class="balance" id="balance">Saldo disponible: cargando…</div></section><section class="grid" id="grid"></section><div class="soon">✨ Próximamente más...</div><div id="status">Conectando…</div></main>
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PAW SHOP 🐾</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:system-ui,sans-serif;color:#463c50;background:linear-gradient(135deg,#fff5f8,#f4f0ff)}
+main{max-width:900px;margin:auto}
+.hero{text-align:center;padding:12px 8px 22px}
+.hero .emoji{font-size:45px}
+h1{margin:5px 0;font-size:clamp(28px,6vw,40px)}
+.muted{color:#887f91}
+.panel{background:#fff;border:1px solid #eee5ec;border-radius:22px;padding:18px;margin-bottom:16px}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+select{padding:11px;border:1px solid #eee5ec;border-radius:12px;background:white;color:#463c50;font:inherit}
+.balance{margin-top:12px;font-weight:750;color:#8a6380}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.reward{border:1px solid #eee5ec;border-radius:17px;padding:16px;background:linear-gradient(145deg,#fff,#fff5fa);display:flex;flex-direction:column;gap:9px}
+.price{color:#8a6380;font-weight:800}
+button{margin-top:auto;border:0;border-radius:12px;background:#f4dce9;padding:11px;color:#463c50;font-weight:800;cursor:pointer}
+button:disabled{opacity:.45}
+#status,.soon{text-align:center;color:#887f91;font-size:13px;margin:16px}
+a.back{display:inline-block;text-decoration:none;color:#775d76;background:#fff;padding:10px 15px;border-radius:12px;font-weight:700}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+<div class="emoji">🐾 💗 🐾</div>
+<h1>PAW SHOP</h1>
+<p class="muted">Pequeñas recompensas para nuestro pequeño universo</p>
+<a class="back" href="points.html">← Volver a los puntos</a>
+</header>
+
+<section class="panel">
+<div class="controls">
+<label for="buyer"><strong>¿Quién quiere canjear?</strong></label>
+<select id="buyer">
+<option value="puppy">🐶 Good Puppy</option>
+<option value="kitty">🐱 Good Kitty</option>
+</select>
+</div>
+<div class="balance" id="balance">Saldo disponible: cargando…</div>
+</section>
+
+<section class="grid" id="grid"></section>
+<div class="soon">✨ Próximamente más...</div>
+<div id="status">Conectando…</div>
+
+</main>
+
 <script>
-const db=window.supabase.createClient("https://vmqvlvjruyxxppzlyvmy.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZtcXZsdmpydXh4eHBwemx5dm15Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MDQ4NDQsImV4cCI6MjExMTI4MDg0NH0.V8ch6grubDcteat2lzzDB2ElwnLnzbzCeEkbkFdm9vw"),id="b13b7db2-9c2c-4e8e-9df2-2f4b69a84e31";let board={puppy_points:0,kitty_points:0},busy=false;const $=x=>document.getElementById(x);
-const rewards=[["📸","Foto como tú quieras",350],["🎥","Vídeo como tú quieras",500],["🍫","Regalar un chocolate o chuche",75],["🥰","10 minutos de mimitos",75],["💗","30 minutos de mimitos",150],["🎮","Elegir quién juega y quién se sienta encima",125],["🧸","Una tarde de mimos",275],["💌","Una carta bonita",200],["🎬","Elegir película",50],["🎮","Elegir juego",50],["🌹","Cita sorpresa organizada por el otro",400],["🍕","Elegir qué comer",50],["🍽️","El otro tiene que elegir qué comer",40],["🕹️","Noche de videojuegos",175],["💞","Cita preparada entre los dos",300],["🎁","Regalito sorpresa",350]];
-function render(){const p=$("buyer").value,b=Number(board[p+"_points"]||0);$("balance").textContent="Saldo de "+(p==="puppy"?"🐶 Good Puppy":"🐱 Good Kitty")+": "+b.toLocaleString("es-ES")+" puntos";$("grid").innerHTML="";rewards.forEach(([e,n,c])=>{const card=document.createElement("article");card.className="reward";const t=document.createElement("strong");t.textContent=e+" "+n;const price=document.createElement("div");price.className="price";price.textContent=c+" puntos";const btn=document.createElement("button");btn.textContent="Canjear";btn.disabled=busy||b<c;btn.onclick=()=>redeem(p,n,c);card.append(t,price,btn);$("grid").append(card)})}
-async function load(){const {data,error}=await db.from("shared_points_board").select("*").eq("id",id).single();if(error){$("status").textContent="No se pudo cargar: "+error.message;return}board=data;render();$("status").textContent="Conectado · Saldo sincronizado 💗"}
-async function redeem(p,n,c){if(busy)return;if(!confirm('¿Canjear "'+n+'" por '+c+" puntos?"))return;busy=true;render();$("status").textContent="Canjeando…";try{const {data,error}=await db.rpc("redeem_paw_reward",{p_person:p,p_cost:c,p_reward:n});if(error)throw error;if(data===false){$("status").textContent="No tienes puntos suficientes.";return}await load();$("status").textContent="¡Recompensa canjeada! 💗"}catch(e){$("status").textContent="No se pudo canjear: "+e.message}finally{busy=false;render()}}
-$("buyer").addEventListener("change",render);db.channel("paw-shop-board").on("postgres_changes",{event:"*",schema:"public",table:"shared_points_board",filter:"id=eq."+id},p=>{if(p.new){board=p.new;render();$("status").textContent="Saldo sincronizado 💗"}}).subscribe();load();
-</script></body></html>
+const db=window.supabase.createClient(
+"https://vmqvlvjruyxxppzlyvmy.supabase.co",
+"sb_publishable__bOnTBjRvLuftakXVzM8RA_IeVMy9vP"
+);
+
+const id="b13b7db2-9c2c-4e8e-9df2-2f4b69a84e31";
+
+let board={puppy_points:0,kitty_points:0};
+let busy=false;
+
+const $=x=>document.getElementById(x);
+
+const rewards=[
+["📸","Foto como tú quieras",350],
+["🎥","Vídeo como tú quieras",500],
+["🍫","Regalar un chocolate o chuche",75],
+["🥰","10 minutos de mimitos",75],
+["💗","30 minutos de mimitos",150],
+["🎮","Elegir quién juega y quién se sienta encima",125],
+["🧸","Una tarde de mimos",275],
+["💌","Una carta bonita",200],
+["🎬","Elegir película",50],
+["🎮","Elegir juego",50],
+["🌹","Cita sorpresa organizada por el otro",400],
+["🍕","Elegir qué comer",50],
+["🍽️","El otro tiene que elegir qué comer",40],
+["🕹️","Noche de videojuegos",175],
+["💞","Cita preparada entre los dos",300],
+["🎁","Regalito sorpresa",350]
+];
+
+function render(){
+const p=$("buyer").value;
+const b=Number(board[p+"_points"]||0);
+
+$("balance").textContent=
+"Saldo de "+(p==="puppy"?"🐶 Good Puppy":"🐱 Good Kitty")+
+": "+b.toLocaleString("es-ES")+" puntos";
+
+$("grid").innerHTML="";
+
+rewards.forEach(([e,n,c])=>{
+const card=document.createElement("article");
+card.className="reward";
+
+const t=document.createElement("strong");
+t.textContent=e+" "+n;
+
+const price=document.createElement("div");
+price.className="price";
+price.textContent=c+" puntos";
+
+const btn=document.createElement("button");
+btn.textContent="Canjear";
+btn.disabled=busy||b<c;
+btn.onclick=()=>redeem(p,n,c);
+
+card.append(t,price,btn);
+$("grid").append(card);
+});
+}
+
+async function load(){
+$("status").textContent="Cargando puntos…";
+
+try{
+const {data,error}=await db
+.from("shared_points_board")
+.select("*")
+.eq("id",id)
+.single();
+
+if(error)throw error;
+
+board=data;
+render();
+$("status").textContent="Conectado · Saldo sincronizado 💗";
+
+}catch(e){
+$("status").textContent="No se pudo cargar: "+e.message;
+}
+}
+
+async function redeem(p,n,c){
+if(busy)return;
+
+if(!confirm('¿Canjear "'+n+'" por '+c+" puntos?"))return;
+
+busy=true;
+render();
+$("status").textContent="Canjeando…";
+
+try{
+const {data,error}=await db.rpc(
+"redeem_paw_reward",
+{
+p_person:p,
+p_cost:c,
+p_reward:n
+}
+);
+
+if(error)throw error;
+
+if(data===false){
+$("status").textContent="No tienes puntos suficientes.";
+return;
+}
+
+await load();
+$("status").textContent="¡Recompensa canjeada! 💗";
+
+}catch(e){
+$("status").textContent="No se pudo canjear: "+e.message;
+
+}finally{
+busy=false;
+render();
+}
+}
+
+$("buyer").addEventListener("change",render);
+
+db.channel("paw-shop-board")
+.on(
+"postgres_changes",
+{
+event:"*",
+schema:"public",
+table:"shared_points_board",
+filter:"id=eq."+id
+},
+p=>{
+if(p.new){
+board=p.new;
+render();
+$("status").textContent="Saldo sincronizado 💗";
+}
+}
+)
+.subscribe();
+
+load();
+</script>
+</body>
+</html>
