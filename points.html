@@ -39,11 +39,12 @@ button:disabled{opacity:.5}
 </head>
 <body>
 <main>
+
 <header class="hero">
 <div class="emoji">🐶 💗 🐱</div>
 <h1>Good Puppy & Good Kitty</h1>
 <p>Nuestro pequeño marcador compartido</p>
-<a class="shoplink" href="paw-shop.html">🐾 Entrar en PAW SHOP</a>
+<a class="shoplink" href="paw-shop.html?v=3">🐾 Entrar en PAW SHOP</a>
 </header>
 
 <section class="cards">
@@ -90,6 +91,7 @@ button:disabled{opacity:.5}
 </div>
 <div id="history">Cargando puntos…</div>
 </section>
+
 <div id="status">Conectando…</div>
 </main>
 
@@ -98,64 +100,120 @@ const db=window.supabase.createClient(
 "https://vmqvlvjruyxxppzlyvmy.supabase.co",
 "sb_publishable__bOnTBjRvLuftakXVzM8RA_IeVMy9vP"
 );
+
 const ROW_ID="b13b7db2-9c2c-4e8e-9df2-2f4b69a84e31";
-let board={puppy_points:0,kitty_points:0,history:[]},busy=false;
+
+let board={puppy_points:0,kitty_points:0,history:[]};
+let busy=false;
 const $=id=>document.getElementById(id);
 
 function render(){
 $("puppy-score").textContent=Number(board.puppy_points||0).toLocaleString("es-ES");
 $("kitty-score").textContent=Number(board.kitty_points||0).toLocaleString("es-ES");
+
 const h=Array.isArray(board.history)?board.history:[];
 $("history").innerHTML=h.length?"":"<p>Todavía no hay movimientos. ¡A conseguir puntos! 💕</p>";
+
 h.slice().reverse().forEach(x=>{
 const row=document.createElement("div");
 row.className="entry";
+
 const l=document.createElement("span");
 l.textContent=(x.person==="puppy"?"🐶 Puppy":"🐱 Kitty")+(x.reason?" · "+x.reason:"");
+
 const r=document.createElement("span");
 r.className=x.delta>=0?"positive":"negative";
 r.textContent=(x.delta>0?"+":"")+x.delta;
+
 row.append(l,r);
 $("history").append(row);
 });
+
 $("undo").disabled=busy||!h.length;
 }
 
-function status(s){$("status").textContent=s}
+function status(s){
+$("status").textContent=s;
+}
 
 async function load(){
-const {data,error}=await db.from("shared_points_board").select("*").eq("id",ROW_ID).single();
-if(error){status("No se pudo cargar: "+error.message);return}
+status("Cargando puntos…");
+
+try{
+const {data,error}=await db
+.from("shared_points_board")
+.select("*")
+.eq("id",ROW_ID)
+.single();
+
+if(error)throw error;
+
 board=data;
 render();
 status("Conectado · Los cambios se comparten automáticamente 💗");
+
+}catch(e){
+status("No se pudo cargar: "+e.message);
+}
 }
 
 async function change(person,delta){
 if(busy)return;
+
 busy=true;
 render();
 status("Guardando…");
+
 try{
-const {data:c,error:e}=await db.from("shared_points_board").select("*").eq("id",ROW_ID).single();
+const {data:c,error:e}=await db
+.from("shared_points_board")
+.select("*")
+.eq("id",ROW_ID)
+.single();
+
 if(e)throw e;
+
 const h=Array.isArray(c.history)?c.history:[];
-const before={puppy_points:c.puppy_points,kitty_points:c.kitty_points};
+const before={
+puppy_points:c.puppy_points,
+kitty_points:c.kitty_points
+};
+
 const field=person+"_points";
-const updated={...before,[field]:Number(c[field]||0)+delta};
-const item={person,delta,reason:$("reason").value.trim(),at:new Date().toISOString(),before};
-const {data,error}=await db.from("shared_points_board").update({
+const updated={
+...before,
+[field]:Number(c[field]||0)+delta
+};
+
+const item={
+person,
+delta,
+reason:$("reason").value.trim(),
+at:new Date().toISOString(),
+before
+};
+
+const {data,error}=await db
+.from("shared_points_board")
+.update({
 ...updated,
 history:[...h,item],
 updated_at:new Date().toISOString()
-}).eq("id",ROW_ID).select("*").single();
+})
+.eq("id",ROW_ID)
+.select("*")
+.single();
+
 if(error)throw error;
+
 board=data;
 $("reason").value="";
 render();
 status("¡Puntos guardados y compartidos! 💞");
+
 }catch(e){
 status("Error al guardar: "+e.message);
+
 }finally{
 busy=false;
 render();
@@ -171,17 +229,39 @@ Number(b.dataset.delta)
 
 $("undo").onclick=async()=>{
 if(busy)return;
-const {data:c,error}=await db.from("shared_points_board").select("*").eq("id",ROW_ID).single();
-if(error){status("Error: "+error.message);return}
+
+const {data:c,error}=await db
+.from("shared_points_board")
+.select("*")
+.eq("id",ROW_ID)
+.single();
+
+if(error){
+status("Error: "+error.message);
+return;
+}
+
 const h=Array.isArray(c.history)?c.history:[];
 if(!h.length)return;
+
 const last=h[h.length-1];
-const {data,error:e}=await db.from("shared_points_board").update({
+
+const {data,error:e}=await db
+.from("shared_points_board")
+.update({
 ...last.before,
 history:h.slice(0,-1),
 updated_at:new Date().toISOString()
-}).eq("id",ROW_ID).select("*").single();
-if(e){status("No se pudo deshacer: "+e.message);return}
+})
+.eq("id",ROW_ID)
+.select("*")
+.single();
+
+if(e){
+status("No se pudo deshacer: "+e.message);
+return;
+}
+
 board=data;
 render();
 status("Último movimiento deshecho");
@@ -189,18 +269,32 @@ status("Último movimiento deshecho");
 
 $("clear").onclick=async()=>{
 if(!confirm("¿Borrar todo el historial? Los puntos actuales se mantienen."))return;
-const {data,error}=await db.from("shared_points_board").update({
+
+const {data,error}=await db
+.from("shared_points_board")
+.update({
 history:[],
 updated_at:new Date().toISOString()
-}).eq("id",ROW_ID).select("*").single();
-if(error){status("No se pudo limpiar: "+error.message);return}
+})
+.eq("id",ROW_ID)
+.select("*")
+.single();
+
+if(error){
+status("No se pudo limpiar: "+error.message);
+return;
+}
+
 board=data;
 render();
 status("Historial limpiado");
 };
 
-db.channel("shared-board").on("postgres_changes",{
-event:"*",schema:"public",table:"shared_points_board",
+db.channel("shared-board")
+.on("postgres_changes",{
+event:"*",
+schema:"public",
+table:"shared_points_board",
 filter:"id=eq."+ROW_ID
 },p=>{
 if(p.new){
@@ -208,7 +302,8 @@ board=p.new;
 render();
 status("Sincronizado en los dos móviles 💗");
 }
-}).subscribe();
+})
+.subscribe();
 
 load();
 </script>
